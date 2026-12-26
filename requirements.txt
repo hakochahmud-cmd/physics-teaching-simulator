@@ -1,5 +1,4 @@
-pygame
-numpy
-scipy
-sympy
-matplotlib
+pygame-ce>=2.5
+numpy>=1.26
+matplotlib>=3.8
+pytest>=8
