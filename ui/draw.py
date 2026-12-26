@@ -94,6 +94,18 @@ def angle(surface, color, origin, start, end, radius, label):
         text(surface, label, at((start + end) / 2, radius + 14), 20, color, "center")
 
 
+def block(surface, camera, center, along, half, label=""):
+    """A square block. center is on screen; along is its world direction."""
+    x = pygame.Vector2(along[0], -along[1]) * half * camera.ppm
+    y = pygame.Vector2(-x.y, x.x)
+    corners = [center + x + y, center - x + y, center - x - y, center + x - y]
+    polygon(surface, (38, 38, 43), corners)
+    for a, b in zip(corners, corners[1:] + corners[:1]):
+        line(surface, c.WHITE, a, b, 2)
+    if label:
+        text(surface, label, center, 18, c.WHITE, "center", italic=True)
+
+
 def terrain(surface, camera, ground):
     """Fill hills in the same pale tone as the level ground."""
     left, right = camera.to_world_x(-20), camera.to_world_x(c.WIDTH + 20)

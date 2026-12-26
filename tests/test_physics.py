@@ -5,9 +5,11 @@ from pygame import Vector2 as V
 
 from core.body import Body, RigidBody
 from core.integrator import semi_implicit_euler, velocity_verlet
+from mechanics.dynamics.friction import RoughSlopeScene
 from mechanics.kinematics.projectile import (
     CliffProjectileScene, ProjectileScene, SlopeProjectileScene)
 from mechanics.kinematics.slopes import SlopeScene, ValleyScene
+from mechanics.oscillations.oscillators import PendulumScene, SpringScene
 from mechanics.systems_rotational.collision_scenes import CollisionScene, WallCollisionScene
 from mechanics.systems_rotational.collisions import (
     resolve_elastic_1d, resolve_inelastic, resolve_perfectly_inelastic)
@@ -200,3 +202,47 @@ def test_cliff_projectile_matches_theory(h, angle, v0):
     for _ in range(240 * 5):  # later bounces stay on the lower ground, and get lower
         scene.coast(DT)
         assert scene.ball.position.x > 0 and scene.ball.position.y < h + scene.max_height
+
+
+@pytest.mark.parametrize("slope, mu", [(5, 0), (30, 0.3), (45, 0.9), (60, 1.0), (60, 0)])
+@pytest.mark.parametrize("m", [1, 20])
+def test_block_slides_as_theory_says(slope, mu, m):
+    scene = finish(configured(RoughSlopeScene, slope=slope, mu=mu, m=m))
+    angle = math.radians(slope)
+    a = 9.8 * (math.sin(angle) - mu * math.cos(angle))
+    assert scene.time == pytest.approx(math.sqrt(2 * scene.length / a), abs=0.001)
+    assert scene.speed == pytest.approx(math.sqrt(2 * a * scene.length), abs=0.001)
+
+
+@pytest.mark.parametrize("slope, mu", [(5, 0.1), (20, 0.4), (40, 1.0)])
+def test_enough_friction_holds_the_block(slope, mu):
+    scene = finish(configured(RoughSlopeScene, slope=slope, mu=mu))
+    assert scene.travelled == 0 and scene.speed == 0
+    assert scene.friction_force == pytest.approx(5 * 9.8 * math.sin(math.radians(slope)))
+    assert "stays" in scene.result()
+    for _ in range(480):
+        scene.coast(DT)
+    assert scene.travelled == 0
+
+
+@pytest.mark.parametrize("length", [0.5, 3])
+@pytest.mark.parametrize("swing", [5, 30, 60])
+@pytest.mark.parametrize("g", [1.6, 9.8])
+def test_pendulum_scene_matches_exact_period(length, swing, g):
+    scene = finish(configured(PendulumScene, L=length, swing=swing, g=g))
+    a, b = 1.0, math.cos(math.radians(swing) / 2)  # exact period, by averaging
+    for _ in range(8):
+        a, b = (a + b) / 2, math.sqrt(a * b)
+    exact = math.tau * math.sqrt(length / g) / a
+    assert scene.period == pytest.approx(exact, rel=0.001)
+    assert scene.expected_period == pytest.approx(exact, rel=0.001)
+    assert scene.fastest == pytest.approx(scene.top_speed, rel=0.001)
+
+
+@pytest.mark.parametrize("k", [5, 200])
+@pytest.mark.parametrize("m", [0.5, 10])
+@pytest.mark.parametrize("A", [0.2, 1.5])
+def test_spring_matches_theory(k, m, A):
+    scene = finish(configured(SpringScene, k=k, m=m, A=A))
+    assert scene.period == pytest.approx(math.tau * math.sqrt(m / k), rel=0.002)
+    assert scene.fastest == pytest.approx(A * math.sqrt(k / m), rel=0.002)

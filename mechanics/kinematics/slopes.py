@@ -25,13 +25,15 @@ class SurfaceScene(Scene):
 
     hilly = True
     friction, drag = 0.12, 0.5  # only used after the results are recorded
+    lead = 0.0                  # starting distance past the edge
+    size = BALL                 # from the surface to the middle of the object
 
     def _build_ground(self) -> Terrain:
         raise NotImplementedError
 
     def reset(self):
         self.terrain = self._build_ground()
-        self.start_s = self.terrain.s_at(0)
+        self.start_s = self.terrain.s_at(0) + self.lead
         self.track = Body(pygame.Vector2(self.start_s, 0))  # x is distance along the ground
         self.ball = Body(self.terrain.point(self.start_s))
         self.windup = KICK_CONTACT
@@ -83,17 +85,24 @@ class SurfaceScene(Scene):
     def animate(self, dt):
         self.figure.look = self.ball.position
         if self.done:
-            self.figure.celebrate(self.coast_time)
+            self._react()
         elif self.time > 0.2:
             self.figure.set("watch", "curious")
         self.figure.update(dt)
+
+    def _react(self):
+        """What the figure does once the results are in."""
+        self.figure.celebrate(self.coast_time)
 
     def draw(self, surface, camera, phase):
         draw.terrain(surface, camera, self.terrain)
         self._draw_labels(surface, camera, phase)
         self.figure.draw(surface, camera)
         s = self.track.position.x
-        center = camera.to_screen(self.terrain.resting_center(s, BALL))
+        center = camera.to_screen(self.terrain.resting_center(s, self.size))
+        self._draw_object(surface, camera, center, phase)
+
+    def _draw_object(self, surface, camera, center, phase):
         draw.disc(surface, c.WHITE, center, max(4, BALL * camera.ppm))
         if abs(self.speed) > 0.05:
             along = self.terrain.tangent(self.ball.position.x)
@@ -128,11 +137,15 @@ class SlopeScene(SurfaceScene):
     ]
 
     @property
+    def length(self):
+        return self.params["length"]
+
+    @property
     def angle(self):
         return math.radians(self.params["slope"])
 
     def _build_ground(self):
-        length = self.params["length"]
+        length = self.length + self.lead
         self.foot = pygame.Vector2(length * math.cos(self.angle), 0)
         return Terrain([(0, length * math.sin(self.angle)), self.foot])
 
@@ -142,11 +155,11 @@ class SlopeScene(SurfaceScene):
 
     @property
     def expected_time(self):
-        return math.sqrt(2 * self.params["length"] / self.acceleration)
+        return math.sqrt(2 * self.length / self.acceleration)
 
     @property
     def top_speed(self):
-        return math.sqrt(2 * self.acceleration * self.params["length"])
+        return math.sqrt(2 * self.acceleration * self.length)
 
     def formulas(self):
         return [
@@ -160,15 +173,15 @@ class SlopeScene(SurfaceScene):
         ]
 
     def _check_end(self, travelled, speed, dt):
-        left = self.params["length"] - travelled
-        if self.travelled < self.params["length"]:
+        left = self.length - travelled
+        if self.travelled < self.length:
             return
         # Replace the last step with the exact moment of reaching the bottom.
-        a = -self.params["g"] * self.terrain.rise(self.start_s + travelled)
+        a = self.acceleration
         hit = (math.sqrt(speed * speed + 2 * a * left) - speed) / a
         self.time += hit - dt
         self.track.velocity.x = speed + a * hit
-        self.track.position.x = self.start_s + self.params["length"]
+        self.track.position.x = self.start_s + self.length
         self.done = True
 
     def result(self):

@@ -1,16 +1,103 @@
-# Physics Teaching Simulator - Planning Document
+# Physics Scenario Simulator - Plan
 
-## Project Vision
-Interactive 2D retro-style physics simulator for teaching mechanics and fluid mechanics.
-Focus: "Known functions" (pre-built scenarios) with parameter tweaking, real-time visualization, and educational overlays.
+Updated 26 December 2026.
 
-See topics list: [Topics from Google Drive (mwesi/topics)](https://drive.google.com)  <!-- Link to be updated with actual share link -->
+## Vision
+An interactive 2D simulator that makes mechanics visible. The student picks a
+scenario, reads its formulas, sets their own values, and watches a stick figure
+act it out while the numbers update live. It is meant to be published.
 
-## Tech Stack
-- **Core**: Pygame (retro 2D interactive)
-- **Physics**: NumPy + SciPy + custom solvers (optionally Pymunk)
-- **Math**: SymPy for equations
-- **UI**: Custom retro-style menus and sliders
-- **Assets**: Pixel art
+## How every scenario works
+1. Choose a topic and scenario
+2. The formulas appear one by one
+3. Set the values with sliders; the scene changes as you drag
+4. Run it, with live numbers and arrows
+5. The results lock at a clear moment and are compared with theory
+6. The scene keeps moving until it settles by itself
 
-## Folder Structure
+## Look
+- Inspired by Alan Becker's *Animation vs. Physics*, with an original character
+- Black starry sky, pale ground, thin white lines, serif formulas
+- One teal accent for live values; blue and red for arrows
+- Stick figure: black body, white outline, dot eyes, expressive face
+- The camera follows the action, with manual zoom and pan
+
+## Tools
+- Python, pygame-ce for drawing and input
+- Matplotlib to typeset formulas, NumPy to help draw them
+- Physics written from scratch in `core/`; tests with pytest
+
+## Scenarios
+Fundamentals
+- [ ] Adding vectors
+- [ ] Units and measurement
+
+Kinematics
+- [x] Angled projectile
+- [x] Projectile off a cliff
+- [x] Projectile on a slope
+- [x] Down a smooth slope
+- [x] Through a smooth valley
+- [ ] Circular motion
+- [ ] Relative velocity
+
+Dynamics
+- [x] Block on a rough slope (friction)
+- [ ] Newton's second law: pushing a block
+- [ ] Two masses over a pulley
+- [ ] Balanced forces on a beam
+
+Work, Energy & Power
+- [ ] Energy hill, with energy bars
+- [ ] Work done by a force
+- [ ] Power: lifting a load
+
+Momentum & Rotation
+- [x] Two-ball collision
+- [x] Bouncing off a wall
+- [x] Torque on a wheel
+- [ ] Center of mass
+- [ ] Rolling objects race
+- [ ] Spinning faster by pulling in (angular momentum)
+
+Gravitation
+- [ ] Orbits and escape speed
+- [ ] Kepler's laws
+
+Oscillations & Waves
+- [x] Simple pendulum
+- [x] Mass on a spring
+- [ ] Waves on a string
+
+Fluids & Materials (later: the hardest to simulate)
+- [ ] Floating and sinking
+- [ ] Flow through a narrowing pipe
+- [ ] Stretching a material
+
+Advanced Mechanics (last)
+- [ ] Double pendulum
+- [ ] Time dilation
+
+## Suggested order
+1. Energy hill, reusing the valley
+2. Orbits
+3. Circular motion, pulley, center of mass
+4. The rest, until every topic has at least one scenario
+5. Fluids, then advanced mechanics
+
+## A scenario is finished when
+- Its results match theory in automated tests, including extreme slider values
+- Nothing important leaves the screen or overlaps
+- It settles naturally after the results lock
+
+## Before release
+- [ ] Sound effects and quiet background music
+- [ ] Windows .exe, so Python is not needed (once there are more scenarios)
+- [ ] Choose a licence
+- [ ] Hide or fill topics marked "coming soon"
+
+## Decisions so far
+- Zoom and pan are included; they cost almost nothing
+- Physics uses real units and a fixed time step of 1/240 s
+- Theory assumes ideal conditions; friction is added only after results lock,
+  except in scenarios about friction

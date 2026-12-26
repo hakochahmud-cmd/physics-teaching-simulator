@@ -28,7 +28,8 @@ replaces it and the two conflict.
 ## Scenarios
 
 Angled projectile, projectile off a cliff, projectile on a slope, down a smooth slope, through a smooth
-valley (with adjustable height and gradients), two-ball collision, bouncing off a wall, torque on a wheel.
+valley (with adjustable height and gradients), block on a rough slope, simple
+pendulum, mass on a spring, two-ball collision, bouncing off a wall, torque on a wheel.
 
 ## Layout
 
